@@ -1,20 +1,6 @@
-import numpy as np
-import pandas as pd
 from sklearn.ensemble import (RandomForestClassifier,GradientBoostingClassifier,HistGradientBoostingClassifier)
-from sklearn.model_selection import train_test_split
 
-data = pd.read_csv('../data/cupid_algorithm_dataset.csv',)
-y = data["compatible"]
-x = data.drop(columns=[
-        "compatible",
-        "compatibility_score",
-        "relationship_longevity_months",
-        "pair_id",])
-x = pd.get_dummies(x)
-x_train, x_test, y_train, y_test  = train_test_split(x, y, test_size=0.25, random_state=42)
-
-def train_arbre_aleatoire():
-
+def train_arbre_aleatoire(x_train, y_train):
     modele_rf = RandomForestClassifier(
         n_estimators=200, 
         criterion='gini',
@@ -38,7 +24,7 @@ def train_arbre_aleatoire():
     return(modele_rf.fit(x_train, y_train))
 
 
-def train_GBM():
+def train_GBM(x_train, y_train):
     modele_gbm = GradientBoostingClassifier(
         loss='log_loss',
         learning_rate=0.1,
@@ -64,7 +50,7 @@ def train_GBM():
     return(modele_gbm.fit(x_train, y_train))
 
 
-def train_HGBC():
+def train_HGBC(x_train, y_train):
     modele_hgbc = HistGradientBoostingClassifier(
         loss='log_loss',
         learning_rate=0.1,
