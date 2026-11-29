@@ -5,7 +5,6 @@ from sklearn.metrics import (accuracy_score,classification_report,confusion_matr
 from train_test import (train_arbre_aleatoire,train_GBM,train_HGBC)
 
 # données brutes
-
 """data = pd.read_csv('../../data/cupid_algorithm_dataset.csv',)
 y = data["compatible"]
 x = data.drop(columns=[
@@ -17,7 +16,6 @@ x = pd.get_dummies(x)
 x_train, x_test, y_train, y_test  = train_test_split(x, y, test_size=0.25, random_state=42)"""
 
 # données différences (1 pareille 0, diffréents)
-
 """data = pd.read_csv('../../differences/cupid_differences_A_B.csv',)
 y = data["compatible"]
 x = data.drop(columns=[
@@ -34,14 +32,28 @@ x = data.drop(columns=[
 x = pd.get_dummies(x)
 x_train, x_test, y_train, y_test  = train_test_split(x, y, test_size=0.25, random_state=42)"""
 
-# données différences (1 pareille 0, diffréents)
-data = pd.read_csv('../../data/cupid_differences_A_B_3.csv',)
+# données différences tuples brute 
+"""data = pd.read_csv('../../differences/cupid_differences_A_B_4.csv',)
 y = data["compatible"]
-x = data.drop(columns=["compatible",])
+x = data.drop(columns=["compatible","pair_id",])
+x = pd.get_dummies(x)
+x_train, x_test, y_train, y_test  = train_test_split(x, y, test_size=0.25, random_state=42)"""
+
+# données différences tuples rangé 
+"""data = pd.read_csv('../../differences/cupid_differences_A_B_5.csv',)
+y = data["compatible"]
+x = data.drop(columns=["compatible","pair_id",])
+x = pd.get_dummies(x)
+x_train, x_test, y_train, y_test  = train_test_split(x, y, test_size=0.25, random_state=42)"""
+
+# données tuples total rangé 
+data = pd.read_csv('../../differences/cupid_tuples_A_B_6.csv',)
+y = data["compatible"]
+x = data.drop(columns=["compatible","pair_id",])
 x = pd.get_dummies(x)
 x_train, x_test, y_train, y_test  = train_test_split(x, y, test_size=0.25, random_state=42)
 
-
+# ===========================================================================================================================
 def evaluer_modele(modele, nom_modele, x_train, y_train, x_test, y_test):
     """Évalue un modèle de classification et affiche l'importance des variables."""
     print(f"\n{'=' * 50}")
