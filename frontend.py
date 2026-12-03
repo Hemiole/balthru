@@ -3,6 +3,9 @@ from unittest import case
 
 import streamlit as st
 
+import pandas as pd
+import models.run2
+
 def faire_row(a_age,a_educ,a_envi,a_carriere,a_ambi,a_ouver,a_extra,a_agrea,a_cons,a_chrono,a_sponta,a_express,a_langage,b_age,b_educ,b_envi,b_carriere,b_ambi,b_ouver,b_extra,b_agrea,b_cons,b_chrono,b_sponta,b_express,b_langage):
     #conversion education
     match a_educ:
@@ -147,10 +150,14 @@ def faire_row(a_age,a_educ,a_envi,a_carriere,a_ambi,a_ouver,a_extra,a_agrea,a_co
         "b_expressiveness": b_express,
         "b_love_language": b_langage
     }
-    return row
+
+    df = pd.DataFrame([row])
+    return df
 
 def analyse(profils):
-    return "placeholder"
+    reponse = models.run2.predict(profils)
+    print(reponse)
+    return reponse
 
 
 
@@ -194,7 +201,17 @@ with st.form("Formulaire"):
 
 if envoyer:
     ligne = faire_row(a_age, a_education, a_environnement, a_carriere, a_ambition, a_ouverture, a_extraversion, a_agreabilite, a_consciensiosite, a_chronotype, a_spontaneite, a_expressivite, a_langage, b_age, b_education, b_environnement, b_carriere, b_ambition, b_ouverture, b_extraversion, b_agreabilite, b_consciensiosite, b_chronotype, b_spontaneite, b_expressivite, b_langage)
-    compatibilite = analyse(ligne) 
-    st.write(f"Compatibilité amoureuse : {compatibilite}")
-    st.write(ligne)
-    st.success("Merci !")
+    compatibilite = analyse(ligne)
+    if compatibilite[0]:
+        st.header(f"Profils compatibles ! 🩷", text_alignment="center")
+        st.metric(label="Compatibilité", value="Oui")
+    else:
+        st.header("Profils incompatibles ! 💔", text_alignment="center")
+        st.metric(label="Compatibilité", value="Non")
+
+
+    st.metric(label="Confiance", value=compatibilite[1], format="percent")
+
+    #st.badge(f"Confiance du modèle : {compatibilite[1]}", color="primary")
+    #st.write(ligne)
+    #st.success("Merci !")
