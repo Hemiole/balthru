@@ -71,3 +71,20 @@ def train_HGBC(x_train, y_train):
         verbose=0)
 
     return(modele_hgbc.fit(x_train, y_train))
+
+
+from pathlib import Path
+import joblib
+
+def sauvgarde (modele, nom_modele, x_train, y_train, x_test, y_test):
+    """Sauvegarde un modele de classification et ses données associées."""
+    chemin_sauvegarde = Path(f"../../models/{nom_modele}.joblib")
+    pack_modele = {
+        "modele": modele,
+        "x_train": x_train,
+        "y_train": y_train,
+        "x_test": x_test,
+        "y_test": y_test
+    }
+    joblib.dump(pack_modele, chemin_sauvegarde)
+    print(f"\nModèle enregistré avec succès dans : {chemin_sauvegarde}")

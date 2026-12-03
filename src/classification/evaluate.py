@@ -2,7 +2,7 @@ from sklearn.model_selection import train_test_split
 import pandas as pd
 from sklearn.inspection import permutation_importance
 from sklearn.metrics import (accuracy_score,classification_report,confusion_matrix,roc_auc_score)
-from train_test import (train_arbre_aleatoire,train_GBM,train_HGBC)
+from classification.train import (train_arbre_aleatoire,train_GBM,train_HGBC)
 
 # données brutes
 """data = pd.read_csv('../../data/cupid_algorithm_dataset.csv',)
@@ -40,18 +40,20 @@ x = pd.get_dummies(x)
 x_train, x_test, y_train, y_test  = train_test_split(x, y, test_size=0.25, random_state=42)"""
 
 # données différences tuples rangé 
-"""data = pd.read_csv('../../differences/cupid_differences_A_B_5.csv',)
+data = pd.read_csv('../../differences/cupid_differences_A_B_9.csv',)
 y = data["compatible"]
 x = data.drop(columns=["compatible","pair_id",])
 x = pd.get_dummies(x)
-x_train, x_test, y_train, y_test  = train_test_split(x, y, test_size=0.25, random_state=42)"""
+print (data.head)
+x_train, x_test, y_train, y_test  = train_test_split(x, y, test_size=0.25, random_state=42)
 
 # données + moyenne   
-data = pd.read_csv('../../differences/cupid_tuples_A_B_8.csv',)
+"""data = pd.read_csv('../../differences/cupid_differences_A_B_8.csv',)
 y = data["compatible"]
 x = data.drop(columns=["compatible","pair_id",])
 x = pd.get_dummies(x)
-x_train, x_test, y_train, y_test  = train_test_split(x, y, test_size=0.25, random_state=42)
+print (data.head)
+x_train, x_test, y_train, y_test  = train_test_split(x, y, test_size=0.25, random_state=42)"""
 
 # ===========================================================================================================================
 def evaluer_modele(modele, nom_modele, x_train, y_train, x_test, y_test):
@@ -104,24 +106,3 @@ modele_hgbc = train_HGBC(x_train, y_train)
 evaluer_modele(modele_rf, "Random Forest", x_train, y_train, x_test, y_test)
 evaluer_modele(modele_gbm, "Gradient Boosting", x_train, y_train, x_test, y_test)
 evaluer_modele(modele_hgbc, "Hist Gradient Boosting", x_train, y_train, x_test, y_test)
-
-
-
-
-from pathlib import Path
-import joblib
-
-# 1. Chemin vers balthru/models/modele_hgbc_v1.joblib
-chemin_sauvegarde = Path(__file__).resolve().parents[2] / "models" / "modele_hgbc_v1.joblib"
-
-# 2. Crée le dossier "models" automatiquement s'il n'existe pas
-chemin_sauvegarde.parent.mkdir(parents=True, exist_ok=True)
-
-# 3. Enregistre le modèle entraîné + l'ordre exact de ses colonnes
-pack_modele = {
-    "modele": modele_hgbc,
-    "colonnes": list(x_train.columns),
-}
-
-joblib.dump(pack_modele, chemin_sauvegarde)
-print(f"\nModèle enregistré avec succès dans : {chemin_sauvegarde}")
