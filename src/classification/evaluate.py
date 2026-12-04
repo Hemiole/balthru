@@ -1,61 +1,8 @@
-from sklearn.model_selection import train_test_split
 import pandas as pd
 from sklearn.inspection import permutation_importance
 from sklearn.metrics import (accuracy_score,classification_report,confusion_matrix,roc_auc_score)
-from classification.train import (train_arbre_aleatoire,train_GBM,train_HGBC)
 
-# données brutes
-"""data = pd.read_csv('../../data/cupid_algorithm_dataset.csv',)
-y = data["compatible"]
-x = data.drop(columns=[
-        "compatible",
-        "age_difference",
-        "relationship_longevity_months",
-        "pair_id",])
-x = pd.get_dummies(x)
-x_train, x_test, y_train, y_test  = train_test_split(x, y, test_size=0.25, random_state=42)"""
 
-# données différences (1 pareille 0, diffréents)
-"""data = pd.read_csv('../../differences/cupid_differences_A_B.csv',)
-y = data["compatible"]
-x = data.drop(columns=[
-        "compatible",
-        "education_difference",
-        "career_ambition_difference",
-        "openness_difference",
-        "extraversion_difference",
-        "agreeableness_difference",
-        "conscientiousness_difference",
-        "chronotype_difference",
-        "spontaneity_difference",
-        "emotional_expressiveness_difference",])
-x = pd.get_dummies(x)
-x_train, x_test, y_train, y_test  = train_test_split(x, y, test_size=0.25, random_state=42)"""
-
-# données différences tuples brute 
-"""data = pd.read_csv('../../differences/cupid_differences_A_B_4.csv',)
-y = data["compatible"]
-x = data.drop(columns=["compatible","pair_id",])
-x = pd.get_dummies(x)
-x_train, x_test, y_train, y_test  = train_test_split(x, y, test_size=0.25, random_state=42)"""
-
-# données différences tuples rangé 
-data = pd.read_csv('../../differences/cupid_differences_A_B_9.csv',)
-y = data["compatible"]
-x = data.drop(columns=["compatible","pair_id",])
-x = pd.get_dummies(x)
-print (data.head)
-x_train, x_test, y_train, y_test  = train_test_split(x, y, test_size=0.25, random_state=42)
-
-# données + moyenne   
-"""data = pd.read_csv('../../differences/cupid_differences_A_B_8.csv',)
-y = data["compatible"]
-x = data.drop(columns=["compatible","pair_id",])
-x = pd.get_dummies(x)
-print (data.head)
-x_train, x_test, y_train, y_test  = train_test_split(x, y, test_size=0.25, random_state=42)"""
-
-# ===========================================================================================================================
 def evaluer_modele(modele, nom_modele, x_train, y_train, x_test, y_test):
     """Évalue un modèle de classification et affiche l'importance des variables."""
     print(f"\n{'=' * 50}")
@@ -99,10 +46,4 @@ def evaluer_modele(modele, nom_modele, x_train, y_train, x_test, y_test):
     print("Top 10 des variables les plus importantes :")
     print(importances.head(10))
 
-modele_rf =  train_arbre_aleatoire(x_train, y_train)
-modele_gbm = train_GBM(x_train, y_train)    
-modele_hgbc = train_HGBC(x_train, y_train)
-
-evaluer_modele(modele_rf, "Random Forest", x_train, y_train, x_test, y_test)
-evaluer_modele(modele_gbm, "Gradient Boosting", x_train, y_train, x_test, y_test)
-evaluer_modele(modele_hgbc, "Hist Gradient Boosting", x_train, y_train, x_test, y_test)
+    return auc_test # Retourne l'accuracy sur le jeu de test pour une utilisation ultérieure
