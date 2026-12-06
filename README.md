@@ -1,4 +1,4 @@
-# Love(i,a) 
+# Love(i,a) (en cours)
 Projet de Machine Learning visant à estimer la compatibilité amoureuse entre deux personnes (A et B) à partir de leurs profils (personnalité, mode de vie, communication, carrière et informations personnelles), afin d'identifier les associations les plus prometteuses au sein d'un groupe.
 
 ## Données utilisées
