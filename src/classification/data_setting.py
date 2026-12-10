@@ -16,7 +16,7 @@ def data_setting(NOM_DATA):
         return x_train, x_test, y_train, y_test
 
     if NOM_DATA == "différences (1 pareille 0, diffréents)" :
-        data = pd.read_csv('differences/cupid_differences_A_B.csv',)
+        data = pd.read_csv('data/cupid_differences_A_B.csv',)
         y = data["compatible"]
         x = data.drop(columns=[
                 "compatible",
@@ -34,7 +34,7 @@ def data_setting(NOM_DATA):
         return x_train, x_test, y_train, y_test
 
     if NOM_DATA == "différences + tuples brute" :
-        data = pd.read_csv('differences/cupid_differences_A_B_4.csv',)
+        data = pd.read_csv('data/cupid_differences_A_B_4.csv',)
         y = data["compatible"]
         x = data.drop(columns=["compatible","pair_id",])
         x = pd.get_dummies(x)
@@ -42,7 +42,7 @@ def data_setting(NOM_DATA):
         return x_train, x_test, y_train, y_test
 
     if NOM_DATA == "différences + tuples rangés" :
-        data = pd.read_csv('differences/cupid_differences_A_B_9.csv',)
+        data = pd.read_csv('data/cupid_differences_A_B_9.csv',)
         y = data["compatible"]
         x = data.drop(columns=["compatible","pair_id",])
         x = pd.get_dummies(x)
@@ -50,7 +50,7 @@ def data_setting(NOM_DATA):
         return x_train, x_test, y_train, y_test
 
     if NOM_DATA == "différences + moyenne + tuples rangés" :
-        data = pd.read_csv('differences/cupid_differences_A_B_8.csv',)
+        data = pd.read_csv('data/cupid_differences_A_B_8.csv',)
         y = data["compatible"]
         x = data.drop(columns=["compatible","pair_id",])
         x = pd.get_dummies(x)
