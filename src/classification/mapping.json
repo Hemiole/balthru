@@ -1,0 +1,33 @@
+{
+    "education": {
+        "1": "Baccalauréat",
+        "2": "BTS/DUT",
+        "3": "Licence",
+        "4": "Master",
+        "5": "Doctorat"
+    },
+    "location": {
+        "1": "Rural",
+        "2": "Suburban",
+        "3": "Urban"
+    },
+    "career_field": {
+        "1": "Creative Arts",
+        "2": "Education",
+        "3": "Engineering",
+        "4": "Entrepreneurship",
+        "5": "Finance",
+        "6": "Healthcare",
+        "7": "Law",
+        "8": "Marketing",
+        "9": "Science",
+        "10": "Tech"
+    },
+    "love_language": {
+        "1": "Acts of Service",
+        "2": "Physical Touch",
+        "3": "Quality Time",
+        "4": "Receiving Gifts",
+        "5": "Words of Affirmation"
+    }
+}
