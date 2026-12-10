@@ -12,7 +12,7 @@ import pandas as pd
 
 def predict_compatibility(
 	profiles: pd.DataFrame | dict[str, object],
-	model_path: Path | str | None = None,
+	model_path: Path | str,
 ) -> tuple[bool, float]:
 	"""Return compatibility and the predicted class probability for one pair."""
 	if isinstance(profiles, pd.DataFrame):
@@ -162,16 +162,19 @@ def predict_compatibility(
 		feature_values[f"{field}_pair"] = str(tuple(pair))
 
 	profile_features = pd.get_dummies(pd.DataFrame([feature_values]))
-	selected_model = (
-		Path(model_path)
-		if model_path is not None
-		else Path(__file__).with_name("modele_hgbc_v1.joblib")
-	)
-	bundle = joblib.load(selected_model)
-	if not isinstance(bundle, dict) or "modele" not in bundle or "colonnes" not in bundle:
-		raise ValueError(f"Model file {selected_model} does not contain a compatible model bundle.")
-	profile_features = profile_features.reindex(columns=bundle["colonnes"], fill_value=0)
-	model = bundle["modele"]
+	loaded_model = joblib.load(model_path)
+	if isinstance(loaded_model, dict):
+		model = loaded_model.get("modele")
+		feature_names = loaded_model.get("colonnes")
+		if feature_names is None and isinstance(loaded_model.get("x_train"), pd.DataFrame):
+			feature_names = loaded_model["x_train"].columns
+		if model is None:
+			raise ValueError(f"Model file {model_path} does not contain a compatible estimator.")
+	else:
+		model = loaded_model
+		feature_names = getattr(model, "feature_names_in_", None)
+	if feature_names is not None:
+		profile_features = profile_features.reindex(columns=feature_names, fill_value=0)
 	prediction = model.predict(profile_features)[0]
 	probabilities = model.predict_proba(profile_features)[0]
 	prediction_index = list(model.classes_).index(prediction)
