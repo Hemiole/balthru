@@ -66,7 +66,7 @@ def calculate_all_pairs(profiles: pd.DataFrame) -> pd.DataFrame:
 chemin_csv = Path(__file__).resolve().parent / "cupidon" / "profils.csv"
 
 st.title("Love(ia)")
-st.subheader("Outil d'analyse de groupe")
+st.subheader("Outil d'analyse de groupe par régression")
 
 profils = load_profiles(chemin_csv)
 afficher_liste_profils = st.toggle("Afficher le groupe", value=False)

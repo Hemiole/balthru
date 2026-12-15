@@ -149,7 +149,7 @@ def analyse(profils):
 
 
 st.title("Love(ia)")
-st.subheader("Calculez votre compatibilité amoureuse")
+st.subheader("Calculez votre compatibilité amoureuse par régression")
 
 with st.form("Formulaire"):
     col1, col2 = st.columns(2)
