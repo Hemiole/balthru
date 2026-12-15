@@ -161,8 +161,8 @@ def analyse(profils):
 
 
 
-st.title("Love(i,a)")
-st.write("Calculez votre compatibilité amoureuse")
+st.title("Love(ia)")
+st.subheader("Calculez votre compatibilité amoureuse")
 
 with st.form("Formulaire"):
     col1, col2 = st.columns(2)

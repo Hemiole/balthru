@@ -88,7 +88,7 @@ def faire_row(a_name,a_age,a_educ,a_envi,a_carriere,a_ambi,a_ouver,a_extra,a_agr
 chemin_csv = Path(__file__).resolve().parent / "cupidon" / "profils.csv"
 
 st.title("Love(ia)")
-st.subheader("Inscription aux fichiers des amours")
+st.subheader("Inscription au fichier des amours")
 
 with st.form("Formulaire"):
     nom = st.text_input("Ton nom")
