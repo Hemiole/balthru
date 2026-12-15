@@ -3,7 +3,7 @@ from pathlib import Path
 from .run_model import predict_compatibility
 
 
-MODEL_PATH = Path(__file__).resolve().parent / "Hist Gradient Boosting.joblib"
+MODEL_PATH = Path(__file__).resolve().parent / "Hist Gradient Boostingv2.joblib"
 
 
 def predict(dataframe):
