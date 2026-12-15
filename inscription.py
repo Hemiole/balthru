@@ -1,5 +1,8 @@
-import streamlit as st
+from pathlib import Path
+
 import pandas as pd
+import streamlit as st
+
 
 def faire_row(a_name,a_age,a_educ,a_envi,a_carriere,a_ambi,a_ouver,a_extra,a_agrea,a_cons,a_chrono,a_sponta,a_express,a_langage):
     #conversion education
@@ -82,17 +85,7 @@ def faire_row(a_name,a_age,a_educ,a_envi,a_carriere,a_ambi,a_ouver,a_extra,a_agr
     df = pd.DataFrame([row])
     return df
 
-
-
-
-
-
-
-
-
-
-
-
+chemin_csv = Path(__file__).resolve().parent / "cupidon" / "profils.csv"
 
 st.title("Love(ia)")
 st.subheader("Inscription aux fichiers des amours")
@@ -125,5 +118,9 @@ with st.form("Formulaire"):
 
 if envoyer:
     profil = faire_row(nom,age,a_education,a_environnement,a_carriere,a_ambition,a_ouverture,a_extraversion,a_agreabilite,a_consciensiosite,a_chronotype,a_spontaneite,a_expressivite,a_langage)
-    profil.to_csv("cupidon/profils.csv", mode='a', index=False, header=False)
+    if chemin_csv.exists() and chemin_csv.stat().st_size > 0:
+        profil.to_csv(chemin_csv, mode="a", index=False, header=False)
+    else:
+        chemin_csv.parent.mkdir(parents=True, exist_ok=True)
+        profil.to_csv(chemin_csv, index=False)
     st.success("Ton dossier a été enregistré !")

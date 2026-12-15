@@ -1,4 +1,9 @@
+from pathlib import Path
+
 from .run_model import predict_compatibility
+
+
+MODEL_PATH = Path(__file__).resolve().parent / "Hist Gradient Boosting.joblib"
 
 
 def predict(dataframe):
@@ -6,4 +11,4 @@ def predict(dataframe):
 
 	Confidence is the predicted class probability, from 0.0 to 1.0.
 	"""
-	return predict_compatibility(dataframe, "models/Hist Gradient Boosting.joblib")
+	return predict_compatibility(dataframe, MODEL_PATH)

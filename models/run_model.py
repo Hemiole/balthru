@@ -4,10 +4,18 @@
 from __future__ import annotations
 
 import argparse
+import json
+import numbers
+from functools import lru_cache
 from pathlib import Path
 
 import joblib
 import pandas as pd
+
+
+@lru_cache(maxsize=4)
+def _load_model(model_path: str) -> object:
+	return joblib.load(model_path)
 
 
 def predict_compatibility(
@@ -23,6 +31,9 @@ def predict_compatibility(
 		row = profiles
 
 	form_profile = "a_career" in row or "a_ambition" in row
+	mapping_path = Path(__file__).resolve().parents[1] / "src" / "classification" / "mapping.json"
+	with mapping_path.open("r", encoding="utf-8") as mapping_file:
+		mapping = json.load(mapping_file)
 
 	def value(person: str, field: str, form_field: str | None = None) -> object:
 		for suffix in (field, form_field):
@@ -39,41 +50,49 @@ def predict_compatibility(
 			raise ValueError(f"Profile field {person}_{field} cannot be missing.")
 		return number_value
 
-	education_labels = {
-		"Bac ou moins": 1,
-		"Bac +1/2": 2,
-		"Bac +3": 3,
-		"Bac +5": 4,
-		"Doctorat": 5,
-	}
-
 	def education_code(person: str) -> int:
 		raw = value(person, "education")
 		if pd.isna(raw):
 			raise ValueError(f"Education level for {person} cannot be missing.")
 		if isinstance(raw, str):
-			if raw not in education_labels:
-				raise ValueError(f"Unknown education level: {raw!r}.")
-			return education_labels[raw]
+			aliases = {
+				"Bac ou moins": "Baccalauréat",
+				"Bac +1/2": "BTS/DUT",
+				"Bac +3": "Licence",
+				"Bac +5": "Master",
+				"Baccalaureat": "Baccalauréat",
+				"BTS": "BTS/DUT",
+				"DUT": "BTS/DUT",
+			}
+			label = aliases.get(raw.strip(), raw.strip())
+			for code, mapped_label in mapping["education"].items():
+				if label == mapped_label:
+					return int(code)
+			raise ValueError(f"Unknown education level: {raw!r}.")
 		code = float(raw)
 		if pd.isna(code) or not code.is_integer():
 			raise ValueError(f"Invalid education code for {person}: {raw!r}.")
-		code = int(code) + (1 if form_profile else 0)
-		if code not in range(1, 6):
+		code = int(code)
+		if form_profile and code in range(0, 5):
+			code += 1
+		if str(code) not in mapping["education"]:
 			raise ValueError(f"Invalid education code for {person}: {raw!r}.")
 		return code
 
-	def category_code(
-		raw: object,
-		categories: tuple[str, ...],
-		aliases: dict[str, str] | None = None,
-	) -> int:
-		label = str(raw)
-		label = (aliases or {}).get(label, label)
-		try:
-			return categories.index(label) + 1
-		except ValueError as error:
-			raise ValueError(f"Unknown profile category: {raw!r}.") from error
+	def category_code(field: str, raw: object, aliases: dict[str, str] | None = None) -> int:
+		if isinstance(raw, numbers.Real) and not isinstance(raw, bool):
+			code = float(raw)
+			if pd.isna(code) or not code.is_integer():
+				raise ValueError(f"Invalid {field} code: {raw!r}.")
+			code = int(code)
+			if str(code) not in mapping[field]:
+				raise ValueError(f"Invalid {field} code: {raw!r}.")
+			return code
+		label = (aliases or {}).get(str(raw).strip(), str(raw).strip())
+		for code, mapped_label in mapping[field].items():
+			if label == mapped_label:
+				return int(code)
+		raise ValueError(f"Unknown {field}: {raw!r}.")
 
 	def location_code(person: str) -> int:
 		raw = value(person, "location")
@@ -81,13 +100,23 @@ def predict_compatibility(
 			raise ValueError(f"Location for {person} cannot be missing.")
 		if not isinstance(raw, str):
 			code = float(raw)
-			if pd.isna(code) or not code.is_integer() or int(code) not in range(3):
+			if pd.isna(code) or not code.is_integer():
 				raise ValueError(f"Invalid location code for {person}: {raw!r}.")
-			return {0: 3, 1: 2, 2: 1}[int(code)]
+			code = int(code)
+			if form_profile and code in range(0, 3):
+				code = {0: 3, 1: 2, 2: 1}[code]
+			if str(code) not in mapping["location"]:
+				raise ValueError(f"Invalid location code for {person}: {raw!r}.")
+			return code
 		return category_code(
+			"location",
 			raw,
-			("Rural", "Suburban", "Urban"),
-			{"Urbain": "Urban", "Suburbain": "Suburban", "Rural": "Rural"},
+			{
+				"Urbain": "Urban",
+				"Centre-ville": "Urban",
+				"Suburbain": "Suburban",
+				"Banlieue": "Suburban",
+			},
 		)
 
 	career_aliases = {
@@ -104,26 +133,12 @@ def predict_compatibility(
 		"Services": "Acts of Service",
 		"Toucher": "Physical Touch",
 		"Affirmation": "Words of Affirmation",
+		"Recevoir des cadeaux": "Receiving Gifts",
+		"Moments partagés": "Quality Time",
+		"Rendre service": "Acts of Service",
+		"Le toucher": "Physical Touch",
+		"Les mots d'affirmation": "Words of Affirmation",
 	}
-	career_categories = (
-		"Creative Arts",
-		"Education",
-		"Engineering",
-		"Entrepreneurship",
-		"Finance",
-		"Healthcare",
-		"Law",
-		"Marketing",
-		"Science",
-		"Tech",
-	)
-	love_language_categories = (
-		"Acts of Service",
-		"Physical Touch",
-		"Quality Time",
-		"Receiving Gifts",
-		"Words of Affirmation",
-	)
 
 	feature_values: dict[str, object] = {}
 	for field, form_field in (
@@ -147,14 +162,14 @@ def predict_compatibility(
 		pair = sorted((coder("a"), coder("b")))
 		feature_values[f"{field}_pair"] = str(tuple(pair))
 
-	for field, categories, aliases in (
-		("career_field", career_categories, career_aliases),
-		("love_language", love_language_categories, love_language_aliases),
+	for field, aliases in (
+		("career_field", career_aliases),
+		("love_language", love_language_aliases),
 	):
 		pair = sorted(
 			category_code(
+				field,
 				value(person, field, "career" if field == "career_field" else None),
-				categories,
 				aliases,
 			)
 			for person in ("a", "b")
@@ -162,7 +177,7 @@ def predict_compatibility(
 		feature_values[f"{field}_pair"] = str(tuple(pair))
 
 	profile_features = pd.get_dummies(pd.DataFrame([feature_values]))
-	loaded_model = joblib.load(model_path)
+	loaded_model = _load_model(str(Path(model_path).resolve()))
 	if isinstance(loaded_model, dict):
 		model = loaded_model.get("modele")
 		feature_names = loaded_model.get("colonnes")
