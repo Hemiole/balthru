@@ -4,7 +4,7 @@ import pandas as pd
 import streamlit as st
 
 st.set_page_config(
-    page_title="Love(ia) — Inscription",
+    page_title="Love(ia) - Inscription",
     page_icon="💘",
     layout="centered",
 )
@@ -207,11 +207,13 @@ chemin_csv = Path(__file__).resolve().parent / "cupidon" / "profils.csv"
 st.title("Love(ia)")
 st.subheader("Inscription au fichier des amours")
 
+st.markdown("Réponds au test de personnalité et au questionnaire pour qu'on puisse trouver ton âme soeur !")
+
 # --- MINI-TEST GUIDÉ (HORS st.form POUR METTRE À JOUR LES SLIDERS EN DIRECT) ---
 with st.expander("Test de personnalité", expanded=True):
-    st.caption(
-        "Réponds à ce test pour plus de précision sur ta personnalité."
-    )
+    #st.caption(
+    #    "Réponds à ce test pour plus de précision sur ta personnalité."
+    #)
     quiz_responses = {}
     for idx, q in enumerate(QUESTIONS):
         trait_label = TRAIT_LABELS[q["trait"]]
@@ -231,17 +233,18 @@ with st.expander("Test de personnalité", expanded=True):
             key=f"quiz_q_{idx}",
         )
         st.write("")
-
+    st.markdown("N'oublie pas d'appliquer les scores au formulaire !")  
     if st.button("Appliquer ces scores au formulaire", type="secondary", width="stretch"):
         scores_estimes = calculer_scores_questionnaire(quiz_responses)
         for trait_name, slider_key in SLIDER_KEYS.items():
             st.session_state[slider_key] = float(scores_estimes[trait_name])
         st.success("Résultats appliquées.")
+    
 
 # --- FORMULAIRE PRINCIPAL ---
 with st.form("Formulaire"):
-    nom = st.text_input("Ton nom")
-    age = st.number_input("Ton âge", 0, 200)
+    nom = st.text_input("Prénom et nom")
+    age = st.number_input("Ton âge", 0, 200, 18)
     a_education = st.select_slider(
         "Quel est ton niveau d'éducation ?",
         ["Bac ou moins", "Bac +1/2", "Bac +3", "Bac +5", "Doctorat"],
@@ -288,8 +291,8 @@ with st.form("Formulaire"):
 
     with st.expander("Ajuster manuellement les traits de personnalité"):
         st.markdown(
-            "Les prochaines questions concernent le modèle de personnalité Big Five "
-            "et les traits associés. Tu peux ajuster manuellement ou utiliser le questionnaire ci-dessus."
+            "Les prochaines questions concernent le modèle de personnalité Big Five. "
+            "Les valeurs sont calculées automatiquement grâce au test de personnalité, mais tu peux les ajuster."
         )
 
         a_ambition = st.slider(
@@ -342,7 +345,7 @@ with st.form("Formulaire"):
             key=SLIDER_KEYS["expressivite"],
         )
 
-    envoyer = st.form_submit_button("Envoyer mon dossier", width="stretch")
+    envoyer = st.form_submit_button("Envoyer mon dossier", width="stretch", type="primary")
 
 if envoyer:
     if a_ambition == 0.00 and a_ouverture == 0.00 and a_extraversion == 0.00 and a_agreabilite == 0.00 and a_consciensiosite == 0.00 and a_spontaneite == 0.00 and a_expressivite == 0.00:
@@ -358,22 +361,7 @@ if envoyer:
         a_expressivite = float(scores_estimes["expressivite"])
 
         st.info("Réponses du test de personnalité appliquées automatiquement.")
-    profil = faire_row(
-        nom,
-        age,
-        a_education,
-        a_environnement,
-        a_carriere,
-        a_ambition,
-        a_ouverture,
-        a_extraversion,
-        a_agreabilite,
-        a_consciensiosite,
-        a_chronotype,
-        a_spontaneite,
-        a_expressivite,
-        a_langage,
-    )
+    profil = faire_row(nom, age, a_education, a_environnement, a_carriere, a_ambition, a_ouverture, a_extraversion, a_agreabilite, a_consciensiosite, a_chronotype, a_spontaneite, a_expressivite, a_langage)
     if chemin_csv.exists() and chemin_csv.stat().st_size > 0:
         profil.to_csv(chemin_csv, mode="a", index=False, header=False)
     else:
