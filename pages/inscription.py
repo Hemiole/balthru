@@ -85,7 +85,7 @@ def faire_row(a_name,a_age,a_educ,a_envi,a_carriere,a_ambi,a_ouver,a_extra,a_agr
     df = pd.DataFrame([row])
     return df
 
-chemin_csv = Path(__file__).resolve().parent / "cupidon" / "profils.csv"
+chemin_csv = Path(__file__).resolve().parents[1] / "cupidon" / "profils.csv"
 
 st.title("Love(ia)")
 st.subheader("Inscription au fichier des amours")
