@@ -356,7 +356,7 @@ def build_person_matches_table(
 
 
 chemin_csv = Path(__file__).resolve().parent / "cupidon" / "profils.csv"
-
+st.set_page_config(layout="wide")
 st.title("Love(ia)")
 st.subheader("Outil d'analyse avancée de groupe par régression")
 
