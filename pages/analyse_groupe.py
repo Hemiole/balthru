@@ -1,7 +1,11 @@
 from itertools import combinations
 from pathlib import Path
 
+import networkx as nx
+import numpy as np
 import pandas as pd
+import plotly.graph_objects as go
+import plotly.colors as pc
 import streamlit as st
 
 from src.regression import predict_compability_score_with_uncertainty
@@ -313,6 +317,180 @@ def compute_individual_stats(
     )
 
 
+def extract_reciprocal_pairs(individual_stats: pd.DataFrame) -> set[tuple[str, str]]:
+    pairs: set[tuple[str, str]] = set()
+    if individual_stats.empty:
+        return pairs
+    for _, row in individual_stats.iterrows():
+        if bool(row["Réciprocité"]) and row["Meilleur match"]:
+            pairs.add(tuple(sorted((str(row["Individu"]), str(row["Meilleur match"])))))
+    return pairs
+
+
+def render_interactive_proximity_graph(
+    results: pd.DataFrame,
+    people: list[str],
+    threshold: float,
+    reciprocal_pairs: set[tuple[str, str]],
+    pull_to_center: float = 0.25,
+    only_reciprocal_edges: bool = False,
+) -> None:
+    if len(people) < 2 or results.empty:
+        st.info("Pas assez de données pour afficher le graphe interactif.")
+        return
+
+    n = len(people)
+    idx = {person: i for i, person in enumerate(people)}
+    score_mat = np.zeros((n, n), dtype=float)
+    disp_mat = np.zeros((n, n), dtype=float)
+
+    for _, row in results.iterrows():
+        a, b = str(row["Personne A"]), str(row["Personne B"])
+        if a in idx and b in idx:
+            i, j = idx[a], idx[b]
+            score = float(row["Score de compatibilité"])
+            disp = float(row["Certitude (dispersion des arbres)"])
+            score_mat[i, j] = score_mat[j, i] = score
+            disp_mat[i, j] = disp_mat[j, i] = disp
+
+    # Layout pondéré par compatibilité pour rapprocher les paires les plus fortes.
+    weighted_graph = nx.Graph()
+    weighted_graph.add_nodes_from(people)
+    for i in range(n):
+        for j in range(i + 1, n):
+            score = score_mat[i, j]
+            weighted_graph.add_edge(people[i], people[j], weight=max(score, 1e-3) ** 2)
+
+    pos = nx.spring_layout(
+        weighted_graph,
+        weight="weight",
+        seed=42,
+        k=1.8 / np.sqrt(max(n, 2)),
+        iterations=160,
+    )
+
+    compat_deg = {
+        person: int((score_mat[idx[person]] > threshold).sum()) for person in people
+    }
+    max_deg = max(compat_deg.values()) or 1
+
+    # Rapprochement doux vers le centre pour les profils compatibles avec beaucoup de monde.
+    center = np.mean(list(pos.values()), axis=0)
+    for person in people:
+        ratio = compat_deg[person] / max_deg
+        pos[person] = pos[person] + pull_to_center * ratio * (center - pos[person])
+
+    # Composantes connexes au-dessus du seuil pour colorer les groupes / îlots.
+    compat_graph = nx.Graph()
+    compat_graph.add_nodes_from(people)
+    compat_edges = results[results["Score de compatibilité"] > threshold]
+    for _, row in compat_edges.iterrows():
+        a, b = str(row["Personne A"]), str(row["Personne B"])
+        if a in idx and b in idx:
+            compat_graph.add_edge(a, b)
+
+    components = list(nx.connected_components(compat_graph))
+    comp_id = {node: cid for cid, comp in enumerate(components) for node in comp}
+
+    recip_x, recip_y = [], []
+    other_x, other_y = [], []
+    for u, v in compat_graph.edges():
+        pair_key = tuple(sorted((u, v)))
+        is_recip = pair_key in reciprocal_pairs
+        if only_reciprocal_edges and not is_recip:
+            continue
+        target_x, target_y = (recip_x, recip_y) if is_recip else (other_x, other_y)
+        target_x.extend([pos[u][0], pos[v][0], None])
+        target_y.extend([pos[u][1], pos[v][1], None])
+
+    traces = []
+    if other_x:
+        traces.append(
+            go.Scatter(
+                x=other_x,
+                y=other_y,
+                mode="lines",
+                line=dict(width=1.0, color="rgba(148, 163, 184, 0.35)"),
+                hoverinfo="skip",
+                name="Compatible (> seuil)",
+            )
+        )
+    if recip_x:
+        traces.append(
+            go.Scatter(
+                x=recip_x,
+                y=recip_y,
+                mode="lines",
+                line=dict(width=2.6, color="rgba(37, 99, 235, 0.85)"),
+                hoverinfo="skip",
+                name="Meilleur match réciproque",
+            )
+        )
+
+    # Taille bornée en racine carrée pour éviter les cercles géants quand le seuil est bas.
+    node_sizes = [
+        float(np.clip(14 + 22 * np.sqrt(compat_deg[p] / max_deg), 14, 38))
+        for p in people
+    ]
+
+    hover_texts = []
+    for person in people:
+        i = idx[person]
+        mask = np.arange(n) != i
+        mean_score = float(score_mat[i, mask].mean()) if n > 1 else 0.0
+        mean_disp = float(disp_mat[i, mask].mean()) if n > 1 else 0.0
+        hover_texts.append(
+            f"<b>{person}</b><br>"
+            f"Compatibles : {compat_deg[person]} / {n - 1}<br>"
+            f"Score moyen : {mean_score:.2f}<br>"
+            f"Dispersion moyenne : {mean_disp:.2f}<br>"
+            f"Groupe connecté : #{comp_id.get(person, 0) + 1}"
+        )
+
+    palette = pc.qualitative.Set2
+    node_colors = [
+        palette[comp_id.get(p, 0) % len(palette)] for p in people
+    ]
+
+    traces.append(
+        go.Scatter(
+            x=[pos[p][0] for p in people],
+            y=[pos[p][1] for p in people],
+            mode="markers+text",
+            text=people,
+            textposition="top center",
+            hovertext=hover_texts,
+            hoverinfo="text",
+            marker=dict(
+                size=node_sizes,
+                color=node_colors,
+                line=dict(width=1.5, color="#0f172a"),
+            ),
+            name="Individus",
+        )
+    )
+
+    fig = go.Figure(data=traces)
+    fig.update_layout(
+        height=640,
+        dragmode="pan",
+        hovermode="closest",
+        xaxis=dict(showgrid=False, zeroline=False, showticklabels=False),
+        yaxis=dict(
+            showgrid=False,
+            zeroline=False,
+            showticklabels=False,
+            scaleanchor="x",
+            scaleratio=1,
+        ),
+        margin=dict(l=10, r=10, t=40, b=10),
+        title=(
+            f"Carte de proximité interactive (seuil > {threshold:.1f}) — "
+            f"{len(components)} groupe(s) | zoom & déplacement actifs"
+        ),
+    )
+    st.plotly_chart(fig, width="stretch")
+
 
 def build_person_matches_table(
     results: pd.DataFrame, people: list[str], selected_person: str
@@ -453,9 +631,37 @@ if "regression_raw_results" in st.session_state and not st.session_state["regres
     col5.metric("Matchs moyens / personne", f"{group_stats['avg_matches_per_person']:.2f}")
     col6.metric("Incompatibles moyens / personne", f"{group_stats['avg_incompatible_per_person']:.2f}")
 
+    individual_stats = compute_individual_stats(resultats, people, threshold=seuil_compatibilite)
+    reciprocal_pairs = extract_reciprocal_pairs(individual_stats)
+
+    col_pull, col_recip = st.columns([3, 1])
+    with col_pull:
+        pull_to_center = st.slider(
+            "Attraction vers le centre (profils très compatibles)",
+            min_value=0.0,
+            max_value=0.8,
+            value=0.25,
+            step=0.05,
+            help="Rapproche légèrement du centre les personnes ayant le plus de matchs au-dessus du seuil.",
+        )
+    with col_recip:
+        only_reciprocal_edges = st.toggle(
+            "Liens réciproques uniquement",
+            value=False,
+            help="Masque les liens simples au-dessus du seuil pour alléger le graphe.",
+        )
+
+    render_interactive_proximity_graph(
+        results=resultats,
+        people=people,
+        threshold=seuil_compatibilite,
+        reciprocal_pairs=reciprocal_pairs,
+        pull_to_center=pull_to_center,
+        only_reciprocal_edges=only_reciprocal_edges,
+    )
+
     st.divider()
     st.subheader("Statistiques par individu")
-    individual_stats = compute_individual_stats(resultats, people, threshold=seuil_compatibilite)
     st.dataframe(individual_stats, use_container_width=True)
 
     st.divider()
