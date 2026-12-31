@@ -4,8 +4,8 @@ from pathlib import Path
 import networkx as nx
 import numpy as np
 import pandas as pd
-import plotly.graph_objects as go
 import plotly.colors as pc
+import plotly.graph_objects as go
 import streamlit as st
 
 from src.regression import predict_compability_score_with_uncertainty
@@ -61,7 +61,13 @@ def make_pair(profile_a: dict[str, object], profile_b: dict[str, object]) -> pd.
 def finalize_results(df: pd.DataFrame, threshold: float) -> pd.DataFrame:
     if df.empty:
         return pd.DataFrame(
-            columns=[*RESULT_BASE_COLUMNS, "Classement", "Compatible"]
+            columns=[
+                *RESULT_BASE_COLUMNS,
+                "Z-score",
+                "Score relatif",
+                "Classement",
+                "Compatible",
+            ]
         )
 
     out = df.copy()
@@ -70,14 +76,35 @@ def finalize_results(df: pd.DataFrame, threshold: float) -> pd.DataFrame:
     out["Score de compatibilité"] = out["Score de compatibilité"].astype(float)
     out["Certitude (dispersion des arbres)"] = out["Certitude (dispersion des arbres)"].astype(float)
 
+    scores = out["Score de compatibilité"]
+    mean_score = float(scores.mean())
+    std_score = float(scores.std(ddof=1)) if len(scores) > 1 else 0.0
+    min_score = float(scores.min())
+    max_score = float(scores.max())
+
+    if std_score > 0.0:
+        out["Z-score"] = (scores - mean_score) / std_score
+    else:
+        out["Z-score"] = 0.0
+
+    if max_score > min_score:
+        out["Score relatif"] = (scores - min_score) / (max_score - min_score) * 100.0
+    else:
+        out["Score relatif"] = 50.0
+
     out["Classement"] = (
-        out["Score de compatibilité"]
-        .rank(ascending=False, method="min")
+        scores.rank(ascending=False, method="min")
         .astype(int)
     )
-    out["Compatible"] = out["Score de compatibilité"] > threshold
+    out["Compatible"] = scores > threshold
 
-    ordered_cols = [*RESULT_BASE_COLUMNS, "Classement", "Compatible"]
+    ordered_cols = [
+        *RESULT_BASE_COLUMNS,
+        "Z-score",
+        "Score relatif",
+        "Classement",
+        "Compatible",
+    ]
     return (
         out[ordered_cols]
         .sort_values(
@@ -142,6 +169,7 @@ def compute_group_stats(
     compatible_pairs = int((results["Score de compatibilité"] > threshold).sum())
     incompatible_pairs = total_pairs - compatible_pairs
     mean_compatibility = float(results["Score de compatibilité"].mean()) if total_pairs else 0.0
+    std_compatibility = float(results["Score de compatibilité"].std(ddof=1)) if total_pairs > 1 else 0.0
 
     # Chaque couple compatible compte pour 1 match côté A et 1 match côté B.
     avg_matches_per_person = (2 * compatible_pairs / num_people) if num_people else 0.0
@@ -152,6 +180,7 @@ def compute_group_stats(
         "compatible_pairs": compatible_pairs,
         "incompatible_pairs": incompatible_pairs,
         "mean_compatibility": mean_compatibility,
+        "std_compatibility": std_compatibility,
         "avg_matches_per_person": avg_matches_per_person,
         "avg_incompatible_per_person": avg_incompatible_per_person,
     }
@@ -621,15 +650,16 @@ if "regression_raw_results" in st.session_state and not st.session_state["regres
     st.divider()
     st.subheader("Statistiques du groupe")
     group_stats = compute_group_stats(resultats, len(people), threshold=seuil_compatibilite)
-    col1, col2, col3 = st.columns(3)
+    col1, col2, col3, col4 = st.columns(4)
     col1.metric("Couples total", group_stats["total_pairs"])
     col2.metric("Couples compatibles", group_stats["compatible_pairs"])
     col3.metric("Couples incompatibles", group_stats["incompatible_pairs"])
+    col4.metric("Écart type", f"{group_stats['std_compatibility']:.2f}")
 
-    col4, col5, col6 = st.columns(3)
-    col4.metric("Compatibilité moyenne", f"{group_stats['mean_compatibility']:.2f}")
-    col5.metric("Matchs moyens / personne", f"{group_stats['avg_matches_per_person']:.2f}")
-    col6.metric("Incompatibles moyens / personne", f"{group_stats['avg_incompatible_per_person']:.2f}")
+    col5, col6, col7 = st.columns(3)
+    col5.metric("Compatibilité moyenne", f"{group_stats['mean_compatibility']:.2f}")
+    col6.metric("Matchs moyens / personne", f"{group_stats['avg_matches_per_person']:.2f}")
+    col7.metric("Incompatibles moyens / personne", f"{group_stats['avg_incompatible_per_person']:.2f}")
 
     individual_stats = compute_individual_stats(resultats, people, threshold=seuil_compatibilite)
     reciprocal_pairs = extract_reciprocal_pairs(individual_stats)
